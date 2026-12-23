@@ -162,10 +162,7 @@ api_preflight(Request) :-
     format('~n').
 
 api_command_preflight(Request) :-
-    cors_enable(Request,
-                [ methods([post]),
-                  headers([content_type])
-                ]),
+    cors_enable(Request, [methods([post])]),
     format('~n').
 
 api_command(Request) :-
