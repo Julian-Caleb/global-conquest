@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080f1f">
+  <meta name="game-api-base" content="">
+  <title>Global Conquest</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --midnight: #080f1f;
+      --navy: #101c33;
+      --console: #040910;
+      --slate: #2b3e5d;
+      --ice: #f1f5ff;
+      --mist: #aab4d3;
+      --electric: #7ea7ff;
+      --muted: #8290b0;
+      --player-red: #f87171;
+      --player-green: #4ade80;
+      --player-yellow: #facc15;
+      --player-purple: #c084fc;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --sans: "Space Grotesk", Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--ice);
+      background-color: var(--midnight);
+      background-image:
+        radial-gradient(circle, rgb(126 167 255 / 10%) 1px, transparent 1.4px);
+      background-size: 32px 32px;
+      font-family: var(--sans);
+    }
+
+    body::after {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      z-index: -1;
+      width: 250px;
+      height: 110px;
+      border-top: 1px solid rgb(43 62 93 / 34%);
+      background:
+        linear-gradient(135deg, transparent 49.6%, rgb(43 62 93 / 35%) 50%, transparent 50.5%) 0 0 / 42px 42px,
+        linear-gradient(90deg, transparent 49%, rgb(43 62 93 / 24%) 50%, transparent 51%) 0 0 / 22px 100%;
+      content: "";
+      pointer-events: none;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .page {
+      width: min(936px, calc(100% - 48px));
+      margin: 30px auto 64px;
+    }
+
+    .hero {
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(30px, 4.1vw, 46px);
+      font-weight: 750;
+      letter-spacing: -0.045em;
+      line-height: 1.15;
+    }
+
+    .hero p {
+      margin: 8px 0 0;
+      color: var(--mist);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr);
+      grid-template-areas:
+        "log map"
+        "turns players";
+      gap: 18px;
+    }
+
+    .panel {
+      min-width: 0;
+      border: 1px solid var(--slate);
+      border-radius: 9px;
+      background: rgb(16 28 51 / 94%);
+      box-shadow: 0 10px 24px rgb(0 0 0 / 12%);
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .command-panel {
+      grid-area: log;
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+      padding: 16px 17px 17px;
+    }
+
+    .available-commands {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: min(60vh, 480px);
+      margin: 0;
+      padding: 4px 18px 18px;
+      overflow-y: auto;
+      list-style: none;
+    }
+
+    .available-commands li {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--slate);
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .command-signature {
+      color: var(--electric);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .command-description {
+      color: var(--mist);
+      font-size: 12px;
+    }
+
+    .available-commands li:last-child {
+      border-bottom: 0;
+    }
+
+    .command-log {
+      display: block;
+      flex: 1 1 0;
+      min-height: 0;
+      margin-top: 15px;
+      padding: 10px 13px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      border: 1px solid var(--slate);
+      border-radius: 7px;
+      background: var(--console);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .command-entry {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .command-entry input {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 11px;
+      border: 1px solid var(--slate);
+      border-radius: 6px;
+      outline: none;
+      color: var(--ice);
+      background: var(--console);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .command-entry input:focus {
+      border-color: var(--electric);
+      box-shadow: 0 0 0 2px rgb(126 167 255 / 15%);
+    }
+
+    .command-entry button {
+      flex: 0 0 auto;
+      padding: 0 14px;
+      border: 1px solid var(--electric);
+      border-radius: 6px;
+      color: #09142a;
+      background: var(--electric);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .command-entry button:disabled {
+      cursor: wait;
+      opacity: 0.65;
+    }
+
+    .log-entry {
+      padding: 8px 0 10px;
+      border-bottom: 1px solid var(--slate);
+    }
+
+    .log-entry:first-child {
+      padding-top: 7px;
+    }
+
+    .log-entry:last-child {
+      border-bottom: 0;
+    }
+
+    .log-command {
+      color: var(--electric);
+      overflow-wrap: anywhere;
+    }
+
+    .log-output {
+      margin-top: 3px;
+      color: #dce3f3;
+      white-space: pre-line;
+    }
+
+    .map-panel {
+      grid-area: map;
+      padding: 16px 17px 17px;
+    }
+
+    .commands-toggle-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    .commands-toggle,
+    .commands-close {
+      border: 1px solid var(--electric);
+      border-radius: 6px;
+      color: var(--ice);
+      background: var(--navy);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .commands-toggle {
+      padding: 8px 13px;
+    }
+
+    .commands-toggle:hover,
+    .commands-close:hover {
+      background: #1b2c4b;
+    }
+
+    .commands-dialog {
+      width: min(520px, calc(100% - 32px));
+      max-height: min(70vh, 620px);
+      margin: auto;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--slate);
+      border-radius: 10px;
+      color: var(--ice);
+      background: rgb(16 28 51 / 98%);
+      box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
+    }
+
+    .commands-dialog::backdrop {
+      background: rgb(3 8 18 / 72%);
+      backdrop-filter: blur(2px);
+    }
+
+    .commands-dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--slate);
+    }
+
+    .commands-dialog-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .commands-close {
+      padding: 6px 10px;
+    }
+
+    .map-frame {
+      position: relative;
+      margin-top: 15px;
+      padding: 9px;
+      border: 1px solid var(--slate);
+      border-radius: 7px;
+      background: var(--console);
+    }
+
+    .territories {
+      display: grid;
+      width: 100%;
+      aspect-ratio: 1.62;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
+      overflow: hidden;
+      border: 1px solid var(--slate);
+      background: var(--navy);
+    }
+
+    .territories.awaiting-map .territory {
+      visibility: hidden;
+    }
+
+    .map-empty-state {
+      position: absolute;
+      inset: 9px;
+      display: grid;
+      place-items: center;
+      margin: 0;
+      padding: 18px;
+      color: var(--muted);
+      background: var(--navy);
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .map-empty-state[hidden] {
+      display: none;
+    }
+
+    .territories.generated-map {
+      grid-template-columns: repeat(96, minmax(0, 1fr));
+      grid-template-rows: repeat(32, minmax(0, 1fr));
+    }
+
+    .territory {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      border: 0;
+      border-right: 1px solid var(--slate);
+      border-bottom: 1px solid var(--slate);
+      border-radius: 0;
+      color: #d9e2f5;
+      background: #152541;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: clamp(7px, 1vw, 10px);
+      line-height: 1.15;
+      text-align: center;
+      transition: background-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .territory:hover {
+      background: #1c3154;
+    }
+
+    .territory[aria-pressed="true"] {
+      position: relative;
+      z-index: 1;
+      background: #203b66;
+      box-shadow: inset 0 0 0 2px var(--electric);
+    }
+
+    .territory[data-player-color] {
+      background: var(--player-accent);
+      color: var(--midnight);
+    }
+
+    .territory[data-player-color] .region-count {
+      color: var(--midnight);
+    }
+
+    .territory[data-player-color]:hover {
+      filter: brightness(1.12);
+    }
+
+    .territory:focus-visible {
+      position: relative;
+      z-index: 2;
+      outline: 2px solid var(--electric);
+      outline-offset: 2px;
+    }
+
+    .region-name,
+    .region-count {
+      display: block;
+      white-space: nowrap;
+    }
+
+    .region-count {
+      color: var(--mist);
+    }
+
+    .region-owner {
+      display: none;
+    }
+
+    .as4 { grid-area: 1 / 1 / 3 / 5; }
+    .as2 { grid-area: 3 / 1 / 4 / 5; }
+    .as1 { grid-area: 4 / 1 / 6 / 5; }
+    .as5 { grid-area: 6 / 1 / 7 / 5; }
+    .as7 { grid-area: 7 / 1 / 8 / 5; }
+    .as6 { grid-area: 8 / 1 / 9 / 3; }
+    .as3 { grid-area: 8 / 3 / 9 / 5; }
+    .eu1 { grid-area: 1 / 5 / 3 / 7; }
+    .eu5 { grid-area: 3 / 5 / 5 / 7; }
+    .eu4 { grid-area: 5 / 5 / 7 / 7; }
+    .eu3 { grid-area: 7 / 5 / 8 / 7; }
+    .eu2 { grid-area: 8 / 5 / 9 / 7; }
+    .na3 { grid-area: 1 / 7 / 2 / 13; }
+    .na5 { grid-area: 2 / 7 / 4 / 9; }
+    .na1 { grid-area: 2 / 9 / 4 / 11; }
+    .na4 { grid-area: 2 / 11 / 4 / 13; }
+    .na2 { grid-area: 4 / 11 / 6 / 13; }
+    .au1 { grid-area: 4 / 7 / 6 / 9; }
+    .au2 { grid-area: 6 / 7 / 9 / 9; }
+    .sa1 { grid-area: 4 / 9 / 6 / 11; }
+    .sa2 { grid-area: 6 / 9 / 9 / 11; }
+    .af1 { grid-area: 6 / 11 / 7 / 13; }
+    .af3 { grid-area: 7 / 11 / 8 / 13; }
+    .af2 { grid-area: 8 / 11 / 9 / 13; }
+
+    .turns {
+      grid-area: turns;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .player-card {
+      display: flex;
+      min-width: 0;
+      min-height: 117px;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 14px;
+      border: 1px solid var(--slate);
+      border-radius: 9px;
+      color: var(--ice);
+      background: rgb(16 28 51 / 94%);
+      text-align: left;
+    }
+
+    .player-card.active {
+      border-color: var(--electric);
+    }
+
+    .turn-label {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+
+    .player-token {
+      display: grid;
+      width: 46px;
+      height: 46px;
+      margin-top: 13px;
+      place-items: center;
+      border: 1px solid #263959;
+      border-radius: 6px;
+      background: #050b16;
+      font-size: 21px;
+      font-weight: 650;
+    }
+
+    .active .player-token {
+      border-color: var(--electric);
+      color: #09142a;
+      background: var(--electric);
+    }
+
+    .player-panel {
+      grid-area: players;
+      min-height: 117px;
+      padding: 12px 17px 15px;
+    }
+
+    .territory[data-player-color="red"],
+    .player-card[data-player-color="red"],
+    .player-panel[data-player-color="red"] {
+      --player-accent: var(--player-red);
+    }
+
+    .territory[data-player-color="green"],
+    .player-card[data-player-color="green"],
+    .player-panel[data-player-color="green"] {
+      --player-accent: var(--player-green);
+    }
+
+    .territory[data-player-color="yellow"],
+    .player-card[data-player-color="yellow"],
+    .player-panel[data-player-color="yellow"] {
+      --player-accent: var(--player-yellow);
+    }
+
+    .territory[data-player-color="purple"],
+    .player-card[data-player-color="purple"],
+    .player-panel[data-player-color="purple"] {
+      --player-accent: var(--player-purple);
+    }
+
+    .player-card[data-player-color],
+    .player-panel[data-player-color] {
+      border-color: var(--player-accent);
+    }
+
+    .player-card[data-player-color] .player-token {
+      border-color: var(--player-accent);
+      color: var(--midnight);
+      background: var(--player-accent);
+    }
+
+    .player-panel[data-player-color] #player-name {
+      color: var(--player-accent);
+    }
+
+    .player-details {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+      align-items: center;
+      gap: 0;
+      margin-top: 8px;
+    }
+
+    .player-name {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 12px;
+    }
+
+    .metric {
+      min-width: 80px;
+      padding: 0 9px;
+      border-left: 1px solid var(--slate);
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.1;
+    }
+
+    .metric span,
+    .detail-label {
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.3;
+    }
+
+    .detail-value {
+      color: #d9e2f5;
+      font-size: 11px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 650px) {
+      .page {
+        width: min(100% - 32px, 420px);
+        margin-top: 26px;
+      }
+
+      .hero {
+        margin: 0 8px 16px;
+      }
+
+      .hero h1 {
+        font-size: clamp(28px, 8vw, 34px);
+      }
+
+      .hero p {
+        font-size: 13px;
+      }
+
+      .dashboard {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+          "map"
+          "log"
+          "turns"
+          "players";
+        gap: 12px;
+      }
+
+      .commands-toggle-row {
+        display: none;
+      }
+
+      .map-panel {
+        padding: 13px;
+      }
+
+      .territories {
+        aspect-ratio: 0.98;
+      }
+
+      .territories.generated-map {
+        aspect-ratio: 0.98;
+      }
+
+      .territory {
+        align-items: center;
+        justify-content: center;
+        padding: 3px;
+        font-size: clamp(8px, 2.5vw, 10px);
+        text-align: center;
+      }
+
+      .command-panel {
+        height: 438px;
+        min-height: 0;
+        padding: 13px;
+      }
+
+      .command-log {
+        min-height: 0;
+        padding: 8px 11px;
+        font-size: 12px;
+      }
+
+      .turns,
+      .player-panel {
+        display: none;
+      }
+
+      .turns {
+        gap: 12px;
+      }
+
+      .player-card {
+        min-height: 104px;
+      }
+
+      .player-panel {
+        min-height: 117px;
+        padding: 13px;
+      }
+
+      .player-details {
+        grid-template-columns: minmax(0, 1fr) repeat(3, minmax(62px, auto));
+      }
+
+      .metric {
+        min-width: 0;
+        padding: 0 6px;
+      }
+
+      .metric span {
+        font-size: 8px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <h1>GLOBAL CONQUEST</h1>
+      <p>Claim the world, deploy your troops, move across your territories, take risks, and conquer every region.</p>
+    </header>
+
+    <section class="dashboard" aria-label="Global Conquest game dashboard">
+      <section class="panel command-panel" aria-labelledby="command-heading">
+        <h2 class="panel-heading" id="command-heading">
+          <span>Command line</span>
+        </h2>
+        <div class="command-log" id="command-log" aria-label="Recent game commands" aria-live="polite"></div>
+        <form class="command-entry" id="command-form">
+          <label class="visually-hidden" for="command-input">Prolog game command</label>
+          <input id="command-input" name="command" type="text" maxlength="500" autocomplete="off" placeholder="takeLocation(as6)." required>
+          <button type="submit">Run</button>
+        </form>
+      </section>
+
+      <section class="panel map-panel" aria-labelledby="map-heading">
+        <h2 class="panel-heading" id="map-heading">
+          <span>Territory map</span>
+        </h2>
+        <div class="map-frame">
+          <div class="territories" role="group" aria-label="Select a region">
+            <button class="territory as4" data-region="AS4" type="button" aria-pressed="false" aria-label="AS4, 0 troops"><span><span class="region-name">AS4</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory as2" data-region="AS2" type="button" aria-pressed="false" aria-label="AS2, 0 troops"><span><span class="region-name">AS2</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory as1" data-region="AS1" type="button" aria-pressed="false" aria-label="AS1, 0 troops"><span><span class="region-name">AS1</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory as5" data-region="AS5" type="button" aria-pressed="false" aria-label="AS5, 0 troops"><span><span class="region-name">AS5</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory as7" data-region="AS7" type="button" aria-pressed="false" aria-label="AS7, 0 troops"><span><span class="region-name">AS7</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory as6" data-region="AS6" type="button" aria-pressed="false" aria-label="AS6, 0 troops"><span><span class="region-name">AS6</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory as3" data-region="AS3" type="button" aria-pressed="false" aria-label="AS3, 0 troops"><span><span class="region-name">AS3</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory eu1" data-region="EU1" type="button" aria-pressed="false" aria-label="EU1, 0 troops"><span><span class="region-name">EU1</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory eu5" data-region="EU5" type="button" aria-pressed="false" aria-label="EU5, 0 troops"><span><span class="region-name">EU5</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory eu4" data-region="EU4" type="button" aria-pressed="false" aria-label="EU4, 0 troops"><span><span class="region-name">EU4</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory eu3" data-region="EU3" type="button" aria-pressed="false" aria-label="EU3, 0 troops"><span><span class="region-name">EU3</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory eu2" data-region="EU2" type="button" aria-pressed="false" aria-label="EU2, 0 troops"><span><span class="region-name">EU2</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory na3" data-region="NA3" type="button" aria-pressed="false" aria-label="NA3, 0 troops"><span><span class="region-name">NA3</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory na5" data-region="NA5" type="button" aria-pressed="false" aria-label="NA5, 0 troops"><span><span class="region-name">NA5</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory na1" data-region="NA1" type="button" aria-pressed="false" aria-label="NA1, 0 troops"><span><span class="region-name">NA1</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory na4" data-region="NA4" type="button" aria-pressed="false" aria-label="NA4, 0 troops"><span><span class="region-name">NA4</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory na2" data-region="NA2" type="button" aria-pressed="false" aria-label="NA2, 0 troops"><span><span class="region-name">NA2</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory au1" data-region="AU1" type="button" aria-pressed="false" aria-label="AU1, 0 troops"><span><span class="region-name">AU1</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory au2" data-region="AU2" type="button" aria-pressed="false" aria-label="AU2, 0 troops"><span><span class="region-name">AU2</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory sa1" data-region="SA1" type="button" aria-pressed="false" aria-label="SA1, 0 troops"><span><span class="region-name">SA1</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory sa2" data-region="SA2" type="button" aria-pressed="false" aria-label="SA2, 0 troops"><span><span class="region-name">SA2</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory af1" data-region="AF1" type="button" aria-pressed="false" aria-label="AF1, 0 troops"><span><span class="region-name">AF1</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory af3" data-region="AF3" type="button" aria-pressed="false" aria-label="AF3, 0 troops"><span><span class="region-name">AF3</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+            <button class="territory af2" data-region="AF2" type="button" aria-pressed="false" aria-label="AF2, 0 troops"><span><span class="region-name">AF2</span><span class="region-count">(0)</span><span class="region-owner"></span></span></button>
+          </div>
+          <p class="map-empty-state" id="map-empty-state">Run startGame. in the command line to generate the game map.</p>
+        </div>
+        <div class="commands-toggle-row">
+          <button
+            class="commands-toggle"
+            id="commands-toggle"
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="commands-dialog"
+          >Commands</button>
+        </div>
+        <dialog class="commands-dialog" id="commands-dialog" aria-labelledby="commands-heading">
+          <div class="commands-dialog-header">
+            <h2 id="commands-heading">Available commands</h2>
+            <button class="commands-close" id="commands-close" type="button">Close</button>
+          </div>
+          <ul class="available-commands" id="available-commands"></ul>
+        </dialog>
+      </section>
+
+      <section class="turns" aria-label="Turn order">
+        <div class="player-card active" id="current-turn">
+          <span class="turn-label">Current Turn:</span>
+          <span class="player-token" id="current-player-token" aria-hidden="true">—</span>
+        </div>
+        <div class="player-card" id="next-turn">
+          <span class="turn-label">Next Turn:</span>
+          <span class="player-token" id="next-player-token" aria-hidden="true">—</span>
+        </div>
+      </section>
+
+      <section class="panel player-panel" aria-labelledby="player-heading">
+        <h2 class="panel-heading" id="player-heading">Player info</h2>
+        <div class="player-details">
+          <div class="player-name">
+            <span class="detail-label">Name</span>
+            <span class="detail-value" id="player-name">—</span>
+          </div>
+          <div class="metric">
+            <strong id="player-region-count">0</strong>
+            <span>Region Count</span>
+          </div>
+          <div class="metric">
+            <strong id="player-active-troops">0</strong>
+            <span>Active Troop Count</span>
+          </div>
+          <div class="metric">
+            <strong id="player-reserve-troops">0</strong>
+            <span>Additional Troop Count</span>
+          </div>
+        </div>
+      </section>
+    </section>
+    <p class="visually-hidden" id="announcement" aria-live="polite"></p>
+  </main>
+  <script>
+    const regionButtons = document.querySelectorAll(".territory");
+    const announcement = document.querySelector("#announcement");
+    const commandForm = document.querySelector("#command-form");
+    const commandInput = document.querySelector("#command-input");
+    const commandLog = document.querySelector("#command-log");
+    const commandsDialog = document.querySelector("#commands-dialog");
+    const commandsToggle = document.querySelector("#commands-toggle");
+    const commandsClose = document.querySelector("#commands-close");
+    const API_BASE_URL = document.querySelector('meta[name="game-api-base"]')
+      .content.replace(/\/+$/, "");
+    const apiUrl = (path) => `${API_BASE_URL}${path}`;
+    let gameState = null;
+    let stateRequestVersion = 0;
+    let terminalOutputCursor = 0;
+    let terminalClearGeneration = null;
+    let terminalText = "";
+    let terminalOutputPollPromise = null;
+
+    const commandDescriptions = {
+      takeLocation: "Claim an unclaimed region.",
+      placeTroops: "Deploy troops in one of your regions.",
+      placeAutomatic: "Deploy all remaining troops automatically.",
+      draft: "Add reserve troops to a region.",
+      move: "Move troops between your regions.",
+      attack: "Attack an adjacent enemy region.",
+      risk: "Draw a risk card.",
+      endTurn: "Finish your turn.",
+      checkRegionDetail: "View a region's status.",
+      checkSelfDetail: "View your player details.",
+      checkListPlayers: "View all players.",
+      checkPlayerDetail: "View a player's details.",
+      checkPlayerTerritories: "View a player's regions.",
+      listRisk: "View the risk card list.",
+      commands: "List commands available now.",
+      startGame: "Start or restart a game.",
+      terminate: "Reset the game."
+    };
+
+    const renderAvailableCommands = (commands) => {
+      const list = document.querySelector("#available-commands");
+      list.replaceChildren(
+        ...commands.map((command) => {
+          const text = command.replace(/^- /, "");
+          const separator = text.indexOf(". ");
+          const signature = separator < 0 ? text : text.slice(0, separator + 1);
+          const name = signature.split("(")[0].replace(/\.$/, "");
+          const item = document.createElement("li");
+          const commandName = document.createElement("strong");
+          const description = document.createElement("span");
+          commandName.className = "command-signature";
+          commandName.textContent = signature;
+          description.className = "command-description";
+          description.textContent = commandDescriptions[name] || "Run this game command.";
+          item.append(commandName, description);
+          return item;
+        })
+      );
+    };
+
+    const appendTerminalText = (text) => {
+      terminalText += text;
+      if (terminalText.length > 100000) {
+        terminalText = terminalText.slice(-100000);
+      }
+      commandLog.textContent = terminalText;
+      commandLog.scrollTop = commandLog.scrollHeight;
+    };
+
+    const pollTerminalOutput = () => {
+      if (!terminalOutputPollPromise) {
+        terminalOutputPollPromise = (async () => {
+          const response = await fetch(
+            apiUrl(`/api/terminal_output?after=${terminalOutputCursor}`)
+          );
+          if (!response.ok) throw new Error(`Terminal server returned ${response.status}.`);
+          const result = await response.json();
+          if (terminalClearGeneration !== null
+              && result.clearGeneration !== terminalClearGeneration) {
+            terminalText = "";
+            commandLog.textContent = "";
+          }
+          terminalClearGeneration = result.clearGeneration;
+          terminalOutputCursor = result.cursor;
+          result.chunks.forEach((chunk) => appendTerminalText(chunk.text));
+        })().finally(() => {
+          terminalOutputPollPromise = null;
+        });
+      }
+      return terminalOutputPollPromise;
+    };
+
+    const setTurnCard = (cardId, tokenId, name, color, active) => {
+      const card = document.querySelector(`#${cardId}`);
+      const token = document.querySelector(`#${tokenId}`);
+      const label = card.querySelector(".turn-label");
+      const displayName = name || "—";
+      token.textContent = displayName === "—" ? "—" : displayName.slice(0, 1).toUpperCase();
+      if (color) {
+        card.dataset.playerColor = color;
+      } else {
+        delete card.dataset.playerColor;
+      }
+      card.setAttribute("aria-label", `${label.textContent.trim()} ${displayName}`);
+      card.classList.toggle("active", active);
+    };
+
+    const renderState = (state) => {
+      gameState = state;
+      const playerColors = ["red", "green", "yellow", "purple"];
+      const colorByPlayer = new Map(
+        [...state.players]
+          .sort((left, right) => left.name.localeCompare(right.name))
+          .map((player, index) => [player.name, playerColors[index]])
+      );
+      const playerColor = (name) => colorByPlayer.get(name) || "";
+      setTurnCard(
+        "current-turn",
+        "current-player-token",
+        state.currentPlayer,
+        playerColor(state.currentPlayer),
+        Boolean(state.currentPlayer)
+      );
+      setTurnCard(
+        "next-turn",
+        "next-player-token",
+        state.nextPlayer,
+        playerColor(state.nextPlayer),
+        false
+      );
+
+      const activePlayer = state.players.find((player) => player.active);
+      const activePlayerName = activePlayer?.name || "";
+      const playerPanel = document.querySelector(".player-panel");
+      const activePlayerColor = playerColor(activePlayerName);
+      document.querySelector("#player-name").textContent = activePlayerName || "—";
+      if (activePlayerColor) {
+        playerPanel.dataset.playerColor = activePlayerColor;
+      } else {
+        delete playerPanel.dataset.playerColor;
+      }
+      document.querySelector("#player-region-count").textContent = activePlayer?.regionCount ?? 0;
+      document.querySelector("#player-active-troops").textContent = activePlayer?.activeTroops ?? 0;
+      document.querySelector("#player-reserve-troops").textContent = activePlayer?.reserveTroops ?? 0;
+
+      renderAvailableCommands(state.availableCommands);
+
+      const territories = new Map(state.territories.map((territory) => [territory.code, territory]));
+      const mapGrid = document.querySelector(".territories");
+      const mapRegions = new Map(state.mapRegions.map((region) => [region.code, region]));
+      const generatedMap = state.mapRegions.length === 24;
+      mapGrid.classList.toggle("generated-map", generatedMap);
+      mapGrid.classList.toggle("awaiting-map", !generatedMap);
+      const mapEmptyState = document.querySelector("#map-empty-state");
+      mapEmptyState.hidden = generatedMap;
+      mapEmptyState.textContent = "Run startGame. in the command line to generate the game map.";
+      if (!state.running) {
+        regionButtons.forEach((button) => button.setAttribute("aria-pressed", "false"));
+      }
+      regionButtons.forEach((button) => {
+        const code = button.dataset.region;
+        const territory = territories.get(code);
+        if (!territory) return;
+        const layout = mapRegions.get(code);
+        button.style.gridArea = layout
+          ? `${layout.top} / ${layout.left} / ${layout.bottom} / ${layout.right}`
+          : "";
+        const count = territory.troops;
+        const owner = territory.owner || "";
+        const ownerColor = playerColor(owner);
+        button.querySelector(".region-count").textContent = `(${count})`;
+        button.setAttribute(
+          "aria-label",
+          `${code}, ${owner ? `owned by ${owner}, ` : ""}${count} troops`
+        );
+        button.dataset.owner = owner;
+        if (ownerColor) {
+          button.dataset.playerColor = ownerColor;
+        } else {
+          delete button.dataset.playerColor;
+        }
+      });
+
+      announcement.textContent = state.running
+        ? `${state.currentPlayer}'s turn. Phase: ${state.phase}.`
+        : "Connected to the game terminal.";
+    };
+
+    commandsToggle.addEventListener("click", () => {
+      commandsDialog.showModal();
+      commandsToggle.setAttribute("aria-expanded", "true");
+    });
+
+    commandsClose.addEventListener("click", () => {
+      commandsDialog.close();
+    });
+
+    commandsDialog.addEventListener("close", () => {
+      commandsToggle.setAttribute("aria-expanded", "false");
+      commandsToggle.focus();
+    });
+
+    const refreshState = async () => {
+      const requestVersion = stateRequestVersion;
+      const response = await fetch(apiUrl("/api/state"));
+      if (!response.ok) throw new Error(`Game server returned ${response.status}.`);
+      const state = await response.json();
+      if (requestVersion === stateRequestVersion) renderState(state);
+    };
+
+    regionButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        regionButtons.forEach((region) => region.setAttribute("aria-pressed", "false"));
+        button.setAttribute("aria-pressed", "true");
+        const code = button.dataset.region;
+        const territory = gameState?.territories.find((item) => item.code === code);
+        const phase = gameState?.phase;
+        const suggestion = phase === "claim"
+          ? `takeLocation(${code.toLowerCase()}).`
+          : phase === "deploy"
+            ? `placeTroops(${code.toLowerCase()}, 1).`
+            : phase === "play" && territory?.owner === gameState.currentPlayer
+              ? `draft(${code.toLowerCase()}, 1).`
+              : `checkRegionDetail(${code.toLowerCase()}).`;
+        commandInput.value = suggestion;
+        announcement.textContent = `${code} selected.`;
+      });
+    });
+
+    commandForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const command = commandInput.value;
+      if (!command.trim()) return;
+      const submit = commandForm.querySelector("button");
+      submit.disabled = true;
+      stateRequestVersion += 1;
+      try {
+        await pollTerminalOutput();
+        appendTerminalText(`${command}\n`);
+        const response = await fetch(apiUrl("/api/command"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ command })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || "Terminal input failed.");
+        commandInput.value = "";
+        announcement.textContent = "Input sent.";
+      } catch (error) {
+        appendTerminalText(`\nERROR: ${error.message}\n`);
+        announcement.textContent = error.message;
+      } finally {
+        stateRequestVersion += 1;
+        submit.disabled = false;
+        commandInput.focus();
+      }
+    });
+
+    refreshState().catch((error) => {
+      appendTerminalText(`\nERROR: ${error.message}\n`);
+      announcement.textContent = error.message;
+    });
+
+    window.setInterval(() => {
+      refreshState().catch((error) => {
+        announcement.textContent = error.message;
+      });
+    }, 2000);
+
+    pollTerminalOutput().catch((error) => {
+      announcement.textContent = error.message;
+    });
+
+    window.setInterval(() => {
+      pollTerminalOutput().catch((error) => {
+        announcement.textContent = error.message;
+      });
+    }, 200);
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: global-conquest
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deployment/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/state
+    envVars:
+      - key: ALLOWED_ORIGIN
+        value: https://julian-caleb.github.io
